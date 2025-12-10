@@ -1,0 +1,8 @@
+{
+  "name": "Copy of Planify_Your all in one stop!",
+  "description": "An aesthetic, conversational AI planning assistant for students featuring interactive chat, dynamic scheduling, and planner export capabilities.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}
