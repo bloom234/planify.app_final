@@ -55,10 +55,15 @@ const App: React.FC = () => {
     // Load data for this user
     const savedData = localStorage.getItem(`planify_data_${loggedInUser.email}`);
     if (savedData) {
-      const parsed = JSON.parse(savedData);
-      setSessions(parsed.sessions || []);
-      if (parsed.sessions && parsed.sessions.length > 0) {
-        setCurrentSessionId(parsed.sessions[parsed.sessions.length - 1].id);
+      try {
+        const parsed = JSON.parse(savedData);
+        setSessions(parsed.sessions || []);
+        if (parsed.sessions && parsed.sessions.length > 0) {
+          setCurrentSessionId(parsed.sessions[parsed.sessions.length - 1].id);
+        }
+      } catch (e) {
+        console.error("Failed to parse saved session data", e);
+        localStorage.removeItem(`planify_data_${loggedInUser.email}`);
       }
     }
     setView('chat');
