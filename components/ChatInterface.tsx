@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Message, MessageAction, Attachment, Language, PlannerData, Flashcard, QuizQuestion, MindMapNode, NotesData, ToolData } from '../types';
+import { Message, MessageAction, Attachment, Language, ToolData } from '../types';
 import { Typewriter } from './Typewriter';
-import { PlannerCard } from './PlannerCard';
-import { FlashcardDeck } from './FlashcardDeck';
-import { Quiz } from './Quiz';
-import { MindMap } from './MindMap';
-import { Notes } from './Notes';
+import { ToolRenderer } from './ToolRenderer';
 import { LiveSessionOverlay } from './LiveSessionOverlay';
+import { generateId } from '../utils/generateId';
 import { sendMessageToGemini, startChat } from '../services/geminiService';
 
 interface ChatInterfaceProps {
@@ -70,7 +67,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         }
         
         const welcomeMsg: Message = {
-          id: Date.now().toString(),
+          id: generateId(),
           text: welcomeText,
           sender: 'bot',
           timestamp: Date.now(),
@@ -131,7 +128,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setShowResources(false);
 
     const userMsg: Message = {
-      id: Date.now().toString(),
+      id: generateId(),
       text: text,
       sender: 'user',
       timestamp: Date.now(),
@@ -181,7 +178,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
 
     const botMsg: Message = {
-      id: (Date.now() + 1).toString(),
+      id: generateId(),
       text: response.text,
       sender: 'bot',
       timestamp: Date.now(),
@@ -204,13 +201,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setIsLiveMode(false);
     
     const { transcripts, tools } = data;
-    let timestamp = Date.now();
+    const timestamp = Date.now();
     const newMessages: Message[] = [];
     
     // 1. Add Transcripts
     transcripts.forEach((t, idx) => {
       newMessages.push({
-        id: (timestamp + idx).toString(),
+        id: generateId(),
         text: t.text,
         sender: t.sender,
         timestamp: timestamp + idx
@@ -219,11 +216,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
     // 2. Add Generated Tools (as bot messages)
     if (tools.length > 0) {
-      // Filter out duplicate tools if needed, or just append the last one if that's preferred.
-      // We'll append all unique tools generated.
       tools.forEach((tool, i) => {
          newMessages.push({
-           id: (timestamp + transcripts.length + i).toString(),
+           id: generateId(),
            text: "Here is the content I generated during our call:",
            sender: 'bot',
            timestamp: timestamp + transcripts.length + i,
@@ -241,28 +236,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     }
   };
 
-  const renderTool = (toolData: Message['toolData']) => {
-    if (!toolData) return null;
-    
-    switch (toolData.type) {
-      case 'planner':
-        return <PlannerCard data={toolData.data as PlannerData} />;
-      case 'flashcards':
-        const fcData = toolData.data as { deck: Flashcard[], topic: string };
-        return <FlashcardDeck deck={fcData.deck} topic={fcData.topic} />;
-      case 'quiz':
-        const quizData = toolData.data as { questions: QuizQuestion[], topic: string };
-        return <Quiz questions={quizData.questions} topic={quizData.topic} />;
-      case 'mindmap':
-        const mmData = toolData.data as { root: MindMapNode, topic: string };
-        return <MindMap root={mmData.root} topic={mmData.topic} />;
-      case 'notes':
-        const notesData = toolData.data as NotesData;
-        return <Notes data={notesData} />;
-      default:
-        return null;
-    }
-  };
+
 
   return (
     <div className="flex flex-col h-full bg-white dark:bg-dark-900 transition-colors duration-300 relative">
@@ -372,7 +346,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
                   </div>
                 )}
 
-                {msg.toolData && renderTool(msg.toolData)}
+                {msg.toolData && <ToolRenderer toolData={msg.toolData} />}
 
               </motion.div>
             );

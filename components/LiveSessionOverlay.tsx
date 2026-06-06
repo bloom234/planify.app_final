@@ -2,12 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PixelAvatar } from './PixelAvatar';
 import { connectToLiveSession, ChatConfig } from '../services/geminiService';
-import { ToolData, PlannerData, Flashcard, QuizQuestion, MindMapNode, NotesData } from '../types';
-import { PlannerCard } from './PlannerCard';
-import { FlashcardDeck } from './FlashcardDeck';
-import { Quiz } from './Quiz';
-import { MindMap } from './MindMap';
-import { Notes } from './Notes';
+import { ToolData } from '../types';
+import { ToolRenderer } from './ToolRenderer';
 
 interface LiveSessionOverlayProps {
   config: ChatConfig;
@@ -90,25 +86,7 @@ export const LiveSessionOverlay: React.FC<LiveSessionOverlayProps> = ({ config, 
     }
   };
 
-  const renderTool = (tool: ToolData) => {
-    switch (tool.type) {
-      case 'planner': return <PlannerCard data={tool.data as PlannerData} />;
-      case 'flashcards': {
-         const d = tool.data as {deck: Flashcard[], topic: string};
-         return <FlashcardDeck deck={d.deck} topic={d.topic} />;
-      }
-      case 'quiz': {
-         const d = tool.data as {questions: QuizQuestion[], topic: string};
-         return <Quiz questions={d.questions} topic={d.topic} />;
-      }
-      case 'mindmap': {
-         const d = tool.data as {root: MindMapNode, topic: string};
-         return <MindMap root={d.root} topic={d.topic} />;
-      }
-      case 'notes': return <Notes data={tool.data as NotesData} />;
-      default: return null;
-    }
-  };
+
 
   return (
     <motion.div
@@ -145,7 +123,7 @@ export const LiveSessionOverlay: React.FC<LiveSessionOverlayProps> = ({ config, 
              onClick={(e) => e.stopPropagation()} // Prevent closing when interacting with tool
            >
               <div className="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-4" />
-              {renderTool(activeTool)}
+              <ToolRenderer toolData={activeTool} />
            </motion.div>
          )}
        </AnimatePresence>

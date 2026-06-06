@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type, FunctionDeclaration, Content, Part, LiveServerMessage, Modality, Blob } from "@google/genai";
 import { Message, ToolData, Attachment } from "../types";
+import { mapFunctionCallToToolData } from "../utils/toolDataMapper";
 
 declare global {
   interface Window {
@@ -250,24 +251,8 @@ export const sendMessageToGemini = async (
     let toolData: ToolData | undefined;
 
     if (functionCall) {
-        const args = functionCall.args as any;
-        switch (functionCall.name) {
-            case 'create_planner':
-                toolData = { type: 'planner', data: args };
-                break;
-            case 'create_flashcards':
-                toolData = { type: 'flashcards', data: args };
-                break;
-            case 'create_quiz':
-                toolData = { type: 'quiz', data: args };
-                break;
-            case 'create_notes':
-                toolData = { type: 'notes', data: args };
-                break;
-            case 'create_mindmap':
-                toolData = { type: 'mindmap', data: args };
-                break;
-        }
+        const args = functionCall.args as Record<string, unknown>;
+        toolData = mapFunctionCallToToolData(functionCall.name!, args);
     }
 
     // Fallback text if model only returned a function call
@@ -413,28 +398,10 @@ export const connectToLiveSession = async (config: ChatConfig, callbacks: LiveCa
         // Handle Tool Calls
         if (message.toolCall) {
             for (const fc of message.toolCall.functionCalls) {
-                let toolData: ToolData | undefined;
-                const args = fc.args as any;
+                const args = fc.args as Record<string, unknown>;
                 let result = "ok";
 
-                // Map function call to ToolData
-                switch (fc.name) {
-                    case 'create_planner':
-                        toolData = { type: 'planner', data: args };
-                        break;
-                    case 'create_flashcards':
-                        toolData = { type: 'flashcards', data: args };
-                        break;
-                    case 'create_quiz':
-                        toolData = { type: 'quiz', data: args };
-                        break;
-                    case 'create_notes':
-                        toolData = { type: 'notes', data: args };
-                        break;
-                    case 'create_mindmap':
-                        toolData = { type: 'mindmap', data: args };
-                        break;
-                }
+                const toolData = mapFunctionCallToToolData(fc.name!, args);
 
                 if (toolData) {
                     callbacks.onToolData(toolData);

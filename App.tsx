@@ -1,6 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { User, ChatSession, Message, Language } from './types';
+import { generateId } from './utils/generateId';
 import { AuthScreen } from './components/AuthScreen';
 import { ChatInterface } from './components/ChatInterface';
 import { Sidebar } from './components/Sidebar';
@@ -75,7 +76,7 @@ const App: React.FC = () => {
 
     if (!currentSessionId) {
       // Create new session
-      const newId = Date.now().toString();
+      const newId = generateId();
       const newSession: ChatSession = {
         id: newId,
         folderName: folderNameUpdate || `Chat ${sessions.length + 1}`,
@@ -139,29 +140,17 @@ const App: React.FC = () => {
     });
   };
 
-  const handleUpdateLanguage = (lang: Language) => {
+  const updateUser = useCallback((updates: Partial<User>) => {
     if (!user) return;
-    const updatedUser = { ...user, language: lang };
+    const updatedUser = { ...user, ...updates };
     setUser(updatedUser);
     localStorage.setItem('planify_active_user', JSON.stringify(updatedUser));
     saveData(updatedUser, sessions);
-  };
+  }, [user, sessions]);
 
-  const handleToggleTutorMode = (enabled: boolean) => {
-    if (!user) return;
-    const updatedUser = { ...user, isTutorMode: enabled };
-    setUser(updatedUser);
-    localStorage.setItem('planify_active_user', JSON.stringify(updatedUser));
-    saveData(updatedUser, sessions);
-  };
-  
-  const handleUpdateVoice = (voice: string) => {
-    if (!user) return;
-    const updatedUser = { ...user, voiceName: voice };
-    setUser(updatedUser);
-    localStorage.setItem('planify_active_user', JSON.stringify(updatedUser));
-    saveData(updatedUser, sessions);
-  }
+  const handleUpdateLanguage = (lang: Language) => updateUser({ language: lang });
+  const handleToggleTutorMode = (enabled: boolean) => updateUser({ isTutorMode: enabled });
+  const handleUpdateVoice = (voice: string) => updateUser({ voiceName: voice });
 
   const handleDeleteAll = () => {
     if (confirm("Are you sure? This will delete all your chats and account info.")) {

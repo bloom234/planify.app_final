@@ -2,8 +2,7 @@ import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { NotesData } from '../types';
 import { Button } from './Button';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { downloadAsPNG, downloadAsPDF } from '../utils/downloadHelpers';
 
 interface NotesProps {
   data: NotesData;
@@ -14,28 +13,13 @@ export const Notes: React.FC<NotesProps> = ({ data }) => {
 
   const handleDownloadPNG = async () => {
     if (printRef.current) {
-      const canvas = await html2canvas(printRef.current, { scale: 2 });
-      const image = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = image;
-      link.download = `${data.title.replace(/\s+/g, '_')}_Notes.png`;
-      link.click();
+      await downloadAsPNG(printRef.current, { fileName: `${data.title}_Notes` });
     }
   };
 
   const handleDownloadPDF = async () => {
     if (printRef.current) {
-      const canvas = await html2canvas(printRef.current, { scale: 2 });
-      const imgData = canvas.toDataURL('image/png');
-      
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
-      });
-      
-      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-      pdf.save(`${data.title.replace(/\s+/g, '_')}_Notes.pdf`);
+      await downloadAsPDF(printRef.current, { fileName: `${data.title}_Notes` });
     }
   };
 
