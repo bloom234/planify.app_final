@@ -298,7 +298,7 @@ function createBlob(data: Float32Array): Blob {
   };
 }
 
-function decode(base64: string) {
+export function decode(base64: string) {
   const binaryString = atob(base64);
   const len = binaryString.length;
   const bytes = new Uint8Array(len);
@@ -308,7 +308,7 @@ function decode(base64: string) {
   return bytes;
 }
 
-function encode(bytes: Uint8Array) {
+export function encode(bytes: Uint8Array) {
   let binary = '';
   const len = bytes.byteLength;
   for (let i = 0; i < len; i++) {
