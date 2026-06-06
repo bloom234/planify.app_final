@@ -9,7 +9,7 @@ interface FlashcardDeckProps {
 }
 
 // SM-2 Algorithm Implementation
-const calculateSRS = (card: Flashcard, quality: number): Flashcard => {
+export const calculateSRS = (card: Flashcard, quality: number): Flashcard => {
   let { interval = 0, repetition = 0, easeFactor = 2.5 } = card;
 
   if (quality >= 3) {
