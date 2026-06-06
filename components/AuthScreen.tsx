@@ -27,27 +27,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
     e.preventDefault();
     const formData = new FormData(e.target as HTMLFormElement);
     const age = formData.get('age') as string;
-    if (age) {
-      setData({ ...data, age });
-      setStep(4);
+    const ageNum = parseInt(age, 10);
+    if (!age || isNaN(ageNum) || ageNum < 10 || ageNum > 100) {
+      alert("Please enter a valid age between 10 and 100.");
+      return;
     }
+    setData({ ...data, age });
+    setStep(4);
   };
 
   const handleEmailSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const formData = new FormData(e.target as HTMLFormElement);
-    const email = formData.get('email') as string;
-    if (email) {
-      const finalUser: User = { 
-        ...data, 
-        email, 
-        id: email,
-        language: 'English', // Default language
-        isStudent: data.isStudent || false,
-        age: data.age || '18'
-      };
-      onComplete(finalUser);
+    const email = (formData.get('email') as string).trim().toLowerCase();
+
+    // Basic email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailRegex.test(email)) {
+      alert("Please enter a valid email address.");
+      return;
     }
+
+    const finalUser: User = { 
+      ...data, 
+      email, 
+      id: email,
+      language: 'English',
+      isStudent: data.isStudent || false,
+      age: data.age || '18'
+    };
+    onComplete(finalUser);
   };
 
   return (
@@ -128,7 +137,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
         {step === 4 && (
           <motion.div variants={containerVariants} initial="hidden" animate="visible">
             <h2 className="text-xl font-medium text-center mb-2 text-gray-900 dark:text-white">One last thing</h2>
-            <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-6">We use your email to save your planners.</p>
+            <p className="text-center text-sm text-gray-500 dark:text-gray-400 mb-6">We use your email to save your planners locally.</p>
             <form onSubmit={handleEmailSubmit} className="space-y-4">
               <input 
                 name="email" 
@@ -137,15 +146,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
                 className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500"
                 required
               />
-              <input 
-                name="password" 
-                type="password" 
-                placeholder="Create a password" 
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500"
-                required
-              />
               <Button type="submit" className="w-full">
-                Create Account / Login
+                Continue
               </Button>
             </form>
           </motion.div>

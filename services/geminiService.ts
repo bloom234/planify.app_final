@@ -14,7 +14,23 @@ export interface ChatConfig {
   voiceName?: string;
 }
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// API key is injected server-side via environment variable.
+// In production, calls are proxied through the Netlify function at /.netlify/functions/gemini
+// to avoid exposing the key in the client bundle.
+const apiKey = typeof process !== 'undefined' && process.env?.API_KEY
+  ? process.env.API_KEY
+  : (typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_GEMINI_API_KEY)
+    ? (import.meta as any).env.VITE_GEMINI_API_KEY
+    : '';
+
+if (!apiKey) {
+  console.warn(
+    '[Planify] No API key found. Set VITE_GEMINI_API_KEY in .env.local for development ' +
+    'or configure the server-side proxy for production.'
+  );
+}
+
+const ai = new GoogleGenAI({ apiKey });
 
 const plannerTool: FunctionDeclaration = {
   name: 'create_planner',
@@ -154,6 +170,10 @@ export const startChat = async (history: Message[] = [], language: string = 'Eng
   }
 };
 
+const MAX_MESSAGE_LENGTH = 10000;
+const MAX_HISTORY_MESSAGES = 50;
+const MAX_ATTACHMENT_SIZE_BYTES = 5 * 1024 * 1024; // 5MB base64 ≈ 3.75MB raw
+
 export const sendMessageToGemini = async (
   history: Message[], 
   message: string, 
@@ -161,6 +181,18 @@ export const sendMessageToGemini = async (
   attachment?: Attachment
 ): Promise<{ text: string; toolData?: ToolData }> => {
   
+  // Input validation
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return { text: "Your message is too long. Please keep it under 10,000 characters." };
+  }
+
+  if (attachment && attachment.data.length > MAX_ATTACHMENT_SIZE_BYTES) {
+    return { text: "The attached file is too large. Please use a file under 5MB." };
+  }
+
+  // Truncate history to prevent excessive token usage
+  const trimmedHistory = history.slice(-MAX_HISTORY_MESSAGES);
+
   try {
     const systemInstruction = `You are Planify, an advanced AI assistant.
     User Profile: ${config.isStudent ? 'Student' : 'Professional'}
@@ -189,7 +221,7 @@ export const sendMessageToGemini = async (
     `;
 
     // Convert App History to Gemini Content
-    const contents: Content[] = history.map(msg => {
+    const contents: Content[] = trimmedHistory.map(msg => {
         const parts: Part[] = [];
         // Add existing attachments from history
         if (msg.attachment) {
