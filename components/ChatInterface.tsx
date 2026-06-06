@@ -46,39 +46,42 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   useEffect(() => {
     const initializeSession = async () => {
-      if (initialMessages.length > 0) {
-        // Just ensures local setup, no API call needed for resume in this version
-        await startChat(initialMessages, language, isTutorMode, isStudent);
-      } else {
-        // New session greeting
-        setIsTyping(true);
-        const welcomeText = await startChat([], language, isTutorMode, isStudent);
-        
-        let initialActions: MessageAction[] = [];
-        if (!isTutorMode) {
-          initialActions = [{ label: 'Create New Folder', value: 'Create New Folder', icon: '📁' }];
+      try {
+        if (initialMessages.length > 0) {
+          await startChat(initialMessages, language, isTutorMode, isStudent);
         } else {
-          initialActions = isStudent 
-          ? [
-            { label: 'Teach me Math', value: 'Teach me Math', icon: '📐' },
-            { label: 'Help with History', value: 'Help with History', icon: '📜' },
-          ]
-          : [
-            { label: 'Learn new skill', value: 'I want to learn a new skill', icon: '🚀' },
-            { label: 'Project Concept', value: 'Explain a project management concept', icon: '📊' },
-          ];
+          setIsTyping(true);
+          const welcomeText = await startChat([], language, isTutorMode, isStudent);
+          
+          let initialActions: MessageAction[] = [];
+          if (!isTutorMode) {
+            initialActions = [{ label: 'Create New Folder', value: 'Create New Folder', icon: '📁' }];
+          } else {
+            initialActions = isStudent 
+            ? [
+              { label: 'Teach me Math', value: 'Teach me Math', icon: '📐' },
+              { label: 'Help with History', value: 'Help with History', icon: '📜' },
+            ]
+            : [
+              { label: 'Learn new skill', value: 'I want to learn a new skill', icon: '🚀' },
+              { label: 'Project Concept', value: 'Explain a project management concept', icon: '📊' },
+            ];
+          }
+          
+          const welcomeMsg: Message = {
+            id: Date.now().toString(),
+            text: welcomeText,
+            sender: 'bot',
+            timestamp: Date.now(),
+            actions: initialActions
+          };
+          
+          setMessages([welcomeMsg]);
+          onUpdateSession([welcomeMsg]);
+          setIsTyping(false);
         }
-        
-        const welcomeMsg: Message = {
-          id: Date.now().toString(),
-          text: welcomeText,
-          sender: 'bot',
-          timestamp: Date.now(),
-          actions: initialActions
-        };
-        
-        setMessages([welcomeMsg]);
-        onUpdateSession([welcomeMsg]);
+      } catch (error) {
+        console.error("Failed to initialize chat session:", error);
         setIsTyping(false);
       }
     };
@@ -118,6 +121,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
           data: base64Data
         });
       };
+      reader.onerror = () => {
+        console.error("Failed to read file:", reader.error);
+        alert("Failed to read the selected file. Please try again.");
+      };
       reader.readAsDataURL(file);
     }
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -146,12 +153,26 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     setInputText('');
     setIsTyping(true);
 
-    const response = await sendMessageToGemini(
-      currentHistory, 
-      text, 
-      { language, isTutorMode, isStudent },
-      currentAttachment || undefined
-    );
+    let response: { text: string; toolData?: ToolData };
+    try {
+      response = await sendMessageToGemini(
+        currentHistory, 
+        text, 
+        { language, isTutorMode, isStudent },
+        currentAttachment || undefined
+      );
+    } catch (error) {
+      console.error("Unexpected error sending message:", error);
+      const errorMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        text: "Something went wrong. Please try again.",
+        sender: 'bot',
+        timestamp: Date.now(),
+      };
+      addMessage(errorMsg);
+      setIsTyping(false);
+      return;
+    }
     
     // Actions Logic
     let actions: MessageAction[] = [];

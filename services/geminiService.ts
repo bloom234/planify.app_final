@@ -278,9 +278,21 @@ export const sendMessageToGemini = async (
       toolData: toolData
     };
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Gemini API Error:", error);
-    return { text: "I'm having trouble connecting to the cloud right now. Please try again later." };
+
+    let userMessage = "I'm having trouble connecting right now. Please try again later.";
+    if (error instanceof Error) {
+      if (error.message.includes('429') || error.message.toLowerCase().includes('rate limit')) {
+        userMessage = "I'm receiving too many requests right now. Please wait a moment and try again.";
+      } else if (error.message.includes('401') || error.message.includes('403')) {
+        userMessage = "There's an authentication issue with the AI service. Please check your API key configuration.";
+      } else if (error.message.includes('network') || error.message.includes('fetch')) {
+        userMessage = "A network error occurred. Please check your internet connection and try again.";
+      }
+    }
+
+    return { text: userMessage };
   }
 };
 
@@ -364,7 +376,13 @@ export const connectToLiveSession = async (config: ChatConfig, callbacks: LiveCa
   outputNode.connect(outputAudioContext.destination);
   const sources = new Set<AudioBufferSourceNode>();
   
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (micError) {
+    console.error("Microphone access denied or unavailable:", micError);
+    throw new Error("Microphone access is required for live sessions. Please grant microphone permission and try again.");
+  }
   
   let currentInputTranscription = '';
   let currentOutputTranscription = '';
@@ -388,6 +406,8 @@ export const connectToLiveSession = async (config: ChatConfig, callbacks: LiveCa
           const pcmBlob = createBlob(inputData);
           sessionPromise.then((session) => {
             session.sendRealtimeInput({ media: pcmBlob });
+          }).catch((err) => {
+            console.error("Failed to send audio input:", err);
           });
         };
         source.connect(scriptProcessor);
@@ -449,39 +469,46 @@ export const connectToLiveSession = async (config: ChatConfig, callbacks: LiveCa
                             response: { result: result }
                         }
                     });
+                }).catch((err) => {
+                    console.error("Failed to send tool response:", err);
                 });
             }
         }
 
         // Handle Audio Output
-        const base64EncodedAudioString = message.serverContent?.modelTurn?.parts[0]?.inlineData?.data;
+        const parts = message.serverContent?.modelTurn?.parts;
+        const base64EncodedAudioString = parts && parts.length > 0 ? parts[0]?.inlineData?.data : undefined;
         if (base64EncodedAudioString) {
-          nextStartTime = Math.max(nextStartTime, outputAudioContext.currentTime);
-          const audioBuffer = await decodeAudioData(
-            decode(base64EncodedAudioString),
-            outputAudioContext,
-            24000,
-            1,
-          );
-          
-          // Calculate RMS for avatar animation
-          const rawData = audioBuffer.getChannelData(0);
-          let sum = 0;
-          for(let i=0; i<rawData.length; i++) sum += rawData[i] * rawData[i];
-          const rms = Math.sqrt(sum / rawData.length);
-          callbacks.onAudioData(rms * 5); // Boost factor
+          try {
+            nextStartTime = Math.max(nextStartTime, outputAudioContext.currentTime);
+            const audioBuffer = await decodeAudioData(
+              decode(base64EncodedAudioString),
+              outputAudioContext,
+              24000,
+              1,
+            );
+            
+            // Calculate RMS for avatar animation
+            const rawData = audioBuffer.getChannelData(0);
+            let sum = 0;
+            for(let i=0; i<rawData.length; i++) sum += rawData[i] * rawData[i];
+            const rms = Math.sqrt(sum / rawData.length);
+            callbacks.onAudioData(rms * 5); // Boost factor
 
-          const source = outputAudioContext.createBufferSource();
-          source.buffer = audioBuffer;
-          source.connect(outputNode);
-          source.addEventListener('ended', () => {
-            sources.delete(source);
-            callbacks.onAudioData(0); // Reset animation
-          });
+            const source = outputAudioContext.createBufferSource();
+            source.buffer = audioBuffer;
+            source.connect(outputNode);
+            source.addEventListener('ended', () => {
+              sources.delete(source);
+              callbacks.onAudioData(0); // Reset animation
+            });
 
-          source.start(nextStartTime);
-          nextStartTime = nextStartTime + audioBuffer.duration;
-          sources.add(source);
+            source.start(nextStartTime);
+            nextStartTime = nextStartTime + audioBuffer.duration;
+            sources.add(source);
+          } catch (audioError) {
+            console.error("Failed to decode or play audio:", audioError);
+          }
         }
 
         // Handle Interruption

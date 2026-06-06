@@ -283,7 +283,8 @@ const CameraRecorder: React.FC<{ onSave: (blob: Blob) => void }> = ({ onSave }) 
         videoRef.current.srcObject = s;
       }
     } catch (e) {
-      console.error("Camera error", e);
+      console.error("Camera access denied or unavailable:", e);
+      alert("Camera access is required for recording. Please grant camera permission and try again.");
     }
   };
 
