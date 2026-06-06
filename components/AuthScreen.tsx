@@ -8,6 +8,8 @@ interface AuthScreenProps {
   onComplete: (user: User) => void;
 }
 
+const inputClassName = "w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500";
+
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
   const [step, setStep] = useState(1); // 1: Welcome, 2: Student?, 3: Age, 4: Email
   const [data, setData] = useState<Partial<User>>({});
@@ -115,7 +117,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
                 name="age" 
                 type="number" 
                 placeholder="Enter your age" 
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                className={inputClassName}
                 required
                 min="10"
                 max="100"
@@ -134,14 +136,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onComplete }) => {
                 name="email" 
                 type="email" 
                 placeholder="name@example.com" 
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                className={inputClassName}
                 required
               />
               <input 
                 name="password" 
                 type="password" 
                 placeholder="Create a password" 
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-dark-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 outline-none placeholder-gray-400 dark:placeholder-gray-500"
+                className={inputClassName}
                 required
               />
               <Button type="submit" className="w-full">

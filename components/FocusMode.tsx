@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from './Button';
 import { FocusTheme, RecordedVideo } from '../types';
+import { generateId } from '../utils/generateId';
 
 // ==========================================
 // 1. FLIP CLOCK COMPONENT
@@ -409,7 +410,7 @@ export const FocusMode: React.FC<FocusModeProps> = ({ onBack }) => {
   const handleSaveVideo = (blob: Blob) => {
     const url = URL.createObjectURL(blob);
     const newVideo: RecordedVideo = {
-      id: Date.now().toString(),
+      id: generateId(),
       blob: blob,
       url,
       timestamp: Date.now(),

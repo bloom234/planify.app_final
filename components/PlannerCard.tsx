@@ -1,9 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { PlannerData } from '../types';
 import { motion } from 'framer-motion';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { Button } from './Button';
+import { downloadAsPNG, downloadAsPDF } from '../utils/downloadHelpers';
 
 interface PlannerCardProps {
   data: PlannerData;
@@ -26,26 +25,13 @@ export const PlannerCard: React.FC<PlannerCardProps> = ({ data }) => {
 
   const handleDownloadPNG = async () => {
     if (printRef.current) {
-      const canvas = await html2canvas(printRef.current, { scale: 2 });
-      const image = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = image;
-      link.download = `${data.title.replace(/\s+/g, '_')}.png`;
-      link.click();
+      await downloadAsPNG(printRef.current, { fileName: data.title });
     }
   };
 
   const handleDownloadPDF = async () => {
     if (printRef.current) {
-      const canvas = await html2canvas(printRef.current, { scale: 2 });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
-      });
-      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-      pdf.save(`${data.title.replace(/\s+/g, '_')}.pdf`);
+      await downloadAsPDF(printRef.current, { fileName: data.title });
     }
   };
 

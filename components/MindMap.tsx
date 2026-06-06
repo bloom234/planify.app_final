@@ -1,9 +1,8 @@
 import React, { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { MindMapNode } from '../types';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { Button } from './Button';
+import { downloadAsPNG, downloadAsPDF } from '../utils/downloadHelpers';
 
 interface MindMapProps {
   root: MindMapNode;
@@ -68,33 +67,19 @@ export const MindMap: React.FC<MindMapProps> = ({ root, topic }) => {
 
   const handleDownloadPNG = async () => {
     if (captureRef.current) {
-      // Temporarily scale up for better resolution or handle transform
-      const canvas = await html2canvas(captureRef.current, { 
+      await downloadAsPNG(captureRef.current, {
+        fileName: `${topic}_MindMap`,
         backgroundColor: null,
-        scale: 2
       });
-      const image = canvas.toDataURL("image/png");
-      const link = document.createElement("a");
-      link.href = image;
-      link.download = `${topic.replace(/\s+/g, '_')}_MindMap.png`;
-      link.click();
     }
   };
 
   const handleDownloadPDF = async () => {
     if (captureRef.current) {
-      const canvas = await html2canvas(captureRef.current, { 
-        backgroundColor: '#ffffff', // Force white background for PDF
-        scale: 2
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
+      await downloadAsPDF(captureRef.current, {
+        fileName: `${topic}_MindMap`,
         orientation: 'landscape',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
       });
-      pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-      pdf.save(`${topic.replace(/\s+/g, '_')}_MindMap.pdf`);
     }
   };
 
