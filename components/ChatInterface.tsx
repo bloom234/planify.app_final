@@ -99,11 +99,27 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
     handleSendMessage(action.value);
   };
 
+  const ALLOWED_MIME_TYPES = new Set([
+    'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+    'application/pdf',
+    'text/plain', 'text/csv', 'text/markdown',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+  ]);
+
+  const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) { 
+      if (file.size > MAX_FILE_SIZE) { 
         alert("File too large. Please select a file under 10MB.");
+        return;
+      }
+
+      const mimeType = file.type || 'application/octet-stream';
+      if (!ALLOWED_MIME_TYPES.has(mimeType)) {
+        alert("Unsupported file type. Please upload an image, PDF, or text document.");
         return;
       }
 
@@ -114,7 +130,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
         setAttachment({
           name: file.name,
           type: file.type.startsWith('image/') ? 'image' : 'file',
-          mimeType: file.type || 'text/plain',
+          mimeType: mimeType,
           data: base64Data
         });
       };
@@ -125,6 +141,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({
 
   const handleSendMessage = async (text: string) => {
     if (!text.trim() && !attachment) return;
+    if (isTyping) return; // Prevent sending while a response is in-flight
 
     const currentAttachment = attachment;
     setAttachment(null);

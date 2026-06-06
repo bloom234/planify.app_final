@@ -38,8 +38,13 @@ const App: React.FC = () => {
     if (activeUser) {
       try {
         const parsedUser = JSON.parse(activeUser);
-        if (!parsedUser.language) parsedUser.language = 'English';
-        handleLogin(parsedUser);
+        // Validate required fields before trusting localStorage data
+        if (parsedUser && typeof parsedUser.email === 'string' && parsedUser.email.includes('@')) {
+          if (!parsedUser.language) parsedUser.language = 'English';
+          handleLogin(parsedUser);
+        } else {
+          localStorage.removeItem('planify_active_user');
+        }
       } catch (e) {
         console.error("Failed to restore user session", e);
         localStorage.removeItem('planify_active_user');
